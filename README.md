@@ -55,7 +55,7 @@ Every key except `⌥ q` and `⌥ w` also works as `Ctrl+b` followed by the lett
 
 The sidebar is a column on the left of every window. It lists each session, with a card for each of its windows:
 
-- An agent's card is named after what the agent is working on (the title it sets, such as Claude's), with its status: `working`, `idle` when its turn is done, or `waiting for you`, in yellow, when it cannot go on without you: a permission, a question, or a plan to approve. An agent you started by hand in a tam window gets an agent's card too.
+- An agent's card is named after what the agent is working on (the title it sets, such as Claude's), with its status: `working`, `idle` when its turn is done, or `waiting for you`, in yellow, when it cannot go on without you: a permission, a question, or a plan to approve. A Claude you started by hand in a tam window gets an agent's card too, and comes back after a reboot.
 - A terminal's card shows the program running in it, or its directory.
 - Each card has the git branch, and a line with up to three open issues and pull requests, such as `Issue: #40  PR: #42`: the branch's own PR, those named in the agent's title, and those the agent has shown. Cmd+click opens one. This needs [gh](https://cli.github.com).
 - The window you are in has a coloured bar. One click on a card goes to that window. The arrow keys mark a card without going there; `Enter` goes to the marked one and `⌥ w` closes it.
