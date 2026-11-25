@@ -173,7 +173,7 @@ def claude_transcript(pane: str) -> Path | None:
     """The transcript of the Claude session in pane, if one runs there.
 
     The id is the pane's @tam_session_id (tam started it), else that of the Claude
-    process on the pane's tty (Claude Code's ~/.claude/sessions/<pid>.json).
+    process on the pane's tty (adopt.claude_on_ttys).
     """
     from tam.tmux import tmux
 
@@ -187,21 +187,9 @@ def claude_transcript(pane: str) -> Path | None:
     ).rstrip("\n")  # empty fields lead
     harness, sid, tty = (out.split("\t") + ["", "", ""])[:3]
     if harness != "claude" or not sid:
-        from tam.adopt import claude_registry
+        from tam.adopt import claude_on_ttys
 
-        registry = claude_registry()
-        procs = subprocess.run(
-            ["ps", "-o", "pid=,tty=", "-p", ",".join(map(str, registry)) or "0"],
-            capture_output=True,
-            text=True,
-        ).stdout
-        tty = tty.removeprefix("/dev/")
-        on_tty = [
-            int(p)
-            for p, t in (line.split() for line in procs.splitlines() if line.strip())
-            if t == tty
-        ]
-        sid = next((registry[p]["session_id"] for p in on_tty if p in registry), "")
+        sid = claude_on_ttys().get(tty.removeprefix("/dev/"), ("", []))[0]
     if not sid:
         return None
     return next((paths.claude_dir() / "projects").glob(f"*/{sid}.jsonl"), None)

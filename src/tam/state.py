@@ -30,6 +30,7 @@ PANE_FIELDS = [
     "pane_active",
     "pane_current_path",
     "pane_start_command",
+    "pane_tty",
     "@tam_harness",
     "@tam_name",
     "@tam_args",
@@ -50,6 +51,7 @@ def snapshot_enabled() -> bool:
 def capture() -> dict:
     """Read the running tmux server into the state structure."""
     rows = query(["list-panes", "-a"], PANE_FIELDS)
+    by_hand = _claude_by_hand(rows)
     sessions: dict[str, dict] = {}
     last_attached: dict[str, int] = {}
     for r in rows:
@@ -84,6 +86,15 @@ def capture() -> dict:
                 "session_id": r["@tam_session_id"],
                 "started": r["@tam_started"] == "1",
             }
+        elif r["pane_tty"] in by_hand:
+            session_id, args = by_hand[r["pane_tty"]]
+            pane["agent"] = {
+                "harness": "claude",
+                "name": "claude",
+                "args": args,
+                "session_id": session_id,
+                "started": True,
+            }
         w["panes"].append(pane)
 
     out_sessions = []
@@ -99,6 +110,18 @@ def capture() -> dict:
         "last_session": last,
         "sessions": out_sessions,
     }
+
+
+def _claude_by_hand(rows: list[dict[str, str]]) -> dict[str, tuple[str, list[str]]]:
+    """pane_tty -> (session id, arguments) of each Claude running in a pane tam did not
+    start, e.g. `claude` typed in a terminal. Saved as an agent while it runs, so it
+    is resumed after a reboot; once it exits, the pane is a terminal again.
+    """
+    if not any(not r["@tam_harness"] and not is_sidebar(r["pane_start_command"]) for r in rows):
+        return {}
+    from tam.adopt import claude_on_ttys
+
+    return {f"/dev/{tty}": found for tty, found in claude_on_ttys().items()}
 
 
 def write(state: dict) -> None:

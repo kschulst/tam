@@ -121,6 +121,56 @@ def claude_registry() -> dict[int, dict]:
     return out
 
 
+def claude_on_ttys() -> dict[str, tuple[str, list[str]]]:
+    """tty name (ttys003) -> (session id, arguments) of each running Claude.
+
+    The session id comes from Claude Code's session files (claude_registry), else
+    from tam's seen files, which the SessionStart hook writes. Only processes that
+    still run claude count, so a reused pid is skipped.
+    """
+    known = {pid: info["session_id"] for pid, info in claude_registry().items()}
+    for f in paths.seen_dir().glob("*"):
+        try:
+            d = json.loads(f.read_text())
+            known.setdefault(int(d["pid"]), str(d["session_id"]))
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    if not known:
+        return {}
+    procs = subprocess.run(
+        ["ps", "-o", "pid=,tty=,args=", "-p", ",".join(map(str, known))],
+        capture_output=True,
+        text=True,
+    ).stdout
+    out: dict[str, tuple[str, list[str]]] = {}
+    for line in procs.splitlines():
+        parts = line.split()
+        if len(parts) < 3 or os.path.basename(parts[2]) != "claude":
+            continue
+        pid, tty, argv = int(parts[0]), parts[1], parts[3:]
+        if known.get(pid):
+            out[tty] = (known[pid], without_resume(argv))
+    return out
+
+
+def without_resume(args: list[str]) -> list[str]:
+    """Claude's arguments without those that pick the session; tam adds its own on restore."""
+    out: list[str] = []
+    skip = False
+    for i, a in enumerate(args):
+        if skip:
+            skip = False
+            continue
+        if a in ("--resume", "-r", "--session-id"):
+            # --resume alone opens Claude's picker: only a word that is no flag is its id.
+            skip = i + 1 < len(args) and not args[i + 1].startswith("-")
+            continue
+        if a in ("--continue", "-c") or a.startswith(("--resume=", "--session-id=")):
+            continue
+        out.append(a)
+    return out
+
+
 def _alive(pid: int) -> bool:
     try:
         os.kill(pid, 0)

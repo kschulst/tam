@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -1168,6 +1169,43 @@ def test_sidebar_panes_are_not_listed_and_are_saved_as_sidebars(env):  # noqa: F
     panes = state.capture()["sessions"][0]["windows"][0]["panes"]
     assert [p.get("sidebar", False) for p in panes] == [True, False]
     assert state._pane_command(panes[0], "tam", None) == ["tam", "sidebar", "--pane"]
+
+
+def test_claude_started_by_hand_in_a_pane_is_saved_and_resumed(env, monkeypatch):  # noqa: F811
+    from tam import state
+
+    # A program called claude, typed in a terminal pane: Claude's session file has its id.
+    bin_dir = env / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "claude").symlink_to(shutil.which("sleep"))
+    claude = env / "claude"
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(claude))
+    tmux("new-session", "-d", "-s", "s1", f"{bin_dir}/claude 100")
+    tmux("split-window", "-t", "=s1:0", "sleep 100")  # a terminal stays a terminal
+    pid = tmux("display-message", "-p", "-t", "=s1:0.0", "#{pane_pid}").strip()
+    (claude / "sessions").mkdir(parents=True)
+    (claude / "sessions" / f"{pid}.json").write_text(
+        json.dumps({"pid": int(pid), "sessionId": "abc", "cwd": str(env)})
+    )
+    panes = state.capture()["sessions"][0]["windows"][0]["panes"]
+    assert panes[0]["agent"] == {
+        "harness": "claude",
+        "name": "claude",
+        "args": ["100"],
+        "session_id": "abc",
+        "started": True,
+    }
+    assert panes[1]["agent"] is None
+    command = state._pane_command(panes[0], "tam", None)
+    assert command[command.index("--session-id") + 1] == "abc" and "--started" in command
+
+
+def test_claude_arguments_without_those_that_pick_the_session():
+    from tam.adopt import without_resume
+
+    assert without_resume(["--model", "opus", "--resume", "abc", "-c"]) == ["--model", "opus"]
+    assert without_resume(["--resume", "--model", "opus"]) == ["--model", "opus"]
+    assert without_resume(["-r", "abc", "--session-id=x", "--verbose"]) == ["--verbose"]
 
 
 def test_sidebar_pane_marks_itself_and_keeps_the_window_name(env, monkeypatch):  # noqa: F811

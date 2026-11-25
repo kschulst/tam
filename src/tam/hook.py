@@ -32,12 +32,19 @@ def find_ancestor(name: str) -> int | None:
     return None
 
 
-def record_session(session_id: str) -> None:
-    """Attach the session id to the current tam pane, if there is one."""
+def record_session(session_id: str, by_hand: bool = False) -> None:
+    """Attach the session id to the current tam pane, if there is one.
+
+    A Claude started by hand in a pane (by_hand) is saved from the seen file the
+    hook has just written (state.capture), as long as it runs there; the pane is
+    left as it is, so once Claude exits it is saved as a terminal again.
+    """
     pane = os.environ.get("TMUX_PANE")
     if not pane or not session_id:
         return
     if not pane_option(pane, "@tam_harness"):
+        if by_hand:
+            state.snapshot()
         return
     set_pane_option(pane, "@tam_session_id", session_id)
     set_pane_option(pane, "@tam_started", "1")
@@ -65,7 +72,7 @@ def claude() -> int:
                     }
                 )
             )
-        record_session(session_id)
+        record_session(session_id, by_hand=pid is not None)
     except Exception as e:  # a hook must never break the agent
         print(f"tam hook: {e}", file=sys.stderr)
     return 0
