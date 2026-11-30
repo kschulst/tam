@@ -1537,3 +1537,83 @@ def test_mcp_finds_and_reopens_a_closed_session(env, monkeypatch):  # noqa: F811
     assert not error and again == {"open_in_window": wid}  # not opened twice
     message, error = _tool("reopen", pane=me, id="fake:nope")
     assert error and "no session" in message
+
+
+def _doctor_result(results, words):
+    return next(r for r in results if words in r.text)
+
+
+def test_doctor_loads_tams_keys_in_a_tmux_without_them(env, monkeypatch):  # noqa: F811
+    from tam import doctor, paths
+
+    monkeypatch.setattr(paths, "tam_executable", lambda: TAM)
+    tmux("new-session", "-d", "-s", "s1")
+    keys = _doctor_result(doctor.check_server(), "keys and hooks")
+    assert keys.level == doctor.FAIL and keys.fix == "tam tmux-init"
+    keys.action()
+    assert _doctor_result(doctor.check_server(), "keys and hooks").level == doctor.OK
+    assert "tam prompt" in tmux("list-keys", "-T", "root", "M-/")
+
+
+def test_doctor_puts_fzf_in_the_tmux_servers_path(env):  # noqa: F811
+    from tam import doctor
+    from tam.setup import _tmux_conf, add_tmux_conf_line
+
+    add_tmux_conf_line(_tmux_conf())
+    tmux("new-session", "-d", "-s", "s1")
+    tmux("set-environment", "-g", "PATH", "/usr/bin:/bin")  # tmux started without a login shell
+    found = _doctor_result(doctor.check_server(), "PATH")
+    assert found.level == doctor.FAIL and "fzf" in found.text
+    found.action()
+    assert _doctor_result(doctor.check_server(), "finds tam and fzf").level == doctor.OK
+    lines = _tmux_conf().read_text().splitlines()
+    assert lines[0].startswith("set-environment -g PATH") and "tam tmux-init" in lines[1]
+
+
+def test_doctor_finds_an_fzf_too_old_for_the_sidebar(env, monkeypatch):  # noqa: F811
+    from tam import doctor
+
+    bin_dir = env / "old"
+    bin_dir.mkdir()
+    (bin_dir / "fzf").write_text("#!/bin/sh\necho '0.60.0 (brew)'\n")
+    (bin_dir / "fzf").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}:{os.environ['PATH']}")
+    [result] = doctor.check_fzf()
+    assert result.level == doctor.FAIL and "0.60.0" in result.text and "0.73.0" in result.text
+
+
+def test_doctor_lists_the_steps_and_fails_on_errors(env, monkeypatch, capsys):  # noqa: F811
+    from tam import doctor
+
+    ran = []
+    monkeypatch.setattr(
+        doctor,
+        "CHECKS",
+        [
+            lambda: [doctor.Result(doctor.OK, "fine")],
+            lambda: [doctor.Result(doctor.FAIL, "broken", "do this", lambda: ran.append(1))],
+            lambda: [doctor.Result(doctor.WARN, "odd", "look at that")],
+        ],
+    )
+    assert doctor.doctor() == 1
+    out = capsys.readouterr().out
+    assert (
+        "✓ fine" in out and "✗ broken" in out and "1. do this" in out and "2. look at that" in out
+    )
+    assert not ran
+    doctor.doctor(fix=True)  # stdin is no terminal: every step runs
+    assert ran == [1]
+
+
+def test_doctor_reads_where_an_agent_starts_tams_mcp_server(env, monkeypatch):  # noqa: F811
+    from tam import doctor
+
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(env / "claude"))
+    assert doctor.mcp_registration("claude") == ""
+    (env / "claude").mkdir()
+    (env / "claude" / ".claude.json").write_text(
+        json.dumps({"mcpServers": {"tam": {"command": "/gone/tam", "args": ["mcp"]}}})
+    )
+    assert doctor.mcp_registration("claude") == "/gone/tam"
+    [result] = doctor._check_mcp(["claude"])
+    assert result.level == doctor.FAIL and result.fix == "tam mcp install"

@@ -362,6 +362,17 @@ def _tmux_conf() -> Path:
     return home
 
 
+def add_tmux_conf_line(conf: Path) -> bool:
+    """Add TMUX_CONF_LINE to conf unless it loads tam already. True if it was added."""
+    text = conf.read_text() if conf.exists() else ""
+    if "tam tmux-init" in text:
+        return False
+    conf.parent.mkdir(parents=True, exist_ok=True)
+    with conf.open("a") as f:
+        f.write(("\n" if text and not text.endswith("\n") else "") + TMUX_CONF_LINE + "\n")
+    return True
+
+
 def _tmux_version() -> tuple[int, int] | None:
     out = subprocess.run(["tmux", "-V"], capture_output=True, text=True).stdout
     m = re.search(r"(\d+)\.(\d+)", out)
@@ -410,11 +421,12 @@ def _is_tam_command(command: str) -> bool:
     return "tam hook claude" in command or "@tam_status" in command
 
 
-def install_claude_hook(settings_path: Path) -> bool:
+def install_claude_hook(settings_path: Path, dry_run: bool = False) -> bool:
     """Add or update tam's Claude Code hooks. Returns True if the file changed.
 
     tam's hooks are recognised by their command, so earlier versions' hooks are
-    replaced and those of events tam no longer uses are removed.
+    replaced and those of events tam no longer uses are removed. dry_run: only
+    tell whether the file would change.
     """
     data = json.loads(settings_path.read_text()) if settings_path.exists() else {}
     hooks = data.setdefault("hooks", {})
@@ -450,8 +462,8 @@ def install_claude_hook(settings_path: Path) -> bool:
         if not groups:
             del hooks[event]
         changed = True
-    if not changed:
-        return False
+    if not changed or dry_run:
+        return changed
     settings_path.parent.mkdir(parents=True, exist_ok=True)
     if settings_path.exists():
         shutil.copy(settings_path, settings_path.with_suffix(".json.tam-backup"))
@@ -542,13 +554,10 @@ def setup() -> int:
         ok = False
 
     conf = _tmux_conf()
-    text = conf.read_text() if conf.exists() else ""
-    if "tam tmux-init" in text:
-        print(f"✓ {conf} loads tam")
-    else:
-        with conf.open("a") as f:
-            f.write(("\n" if text and not text.endswith("\n") else "") + TMUX_CONF_LINE + "\n")
+    if add_tmux_conf_line(conf):
         print(f"✓ added `{TMUX_CONF_LINE}` to {conf}")
+    else:
+        print(f"✓ {conf} loads tam")
 
     settings = paths.claude_dir() / "settings.json"
     if install_claude_hook(settings):

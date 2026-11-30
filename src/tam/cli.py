@@ -329,6 +329,12 @@ def cmd_setup(_: argparse.Namespace) -> int:
     return setup()
 
 
+def cmd_doctor(a: argparse.Namespace) -> int:
+    from tam.doctor import doctor
+
+    return doctor(fix=a.fix)
+
+
 def cmd_tmux_init(_: argparse.Namespace) -> int:
     from tam.setup import tmux_init
 
@@ -435,6 +441,15 @@ def main(argv: list[str] | None = None) -> int:
 
     s = sub.add_parser("setup", help="install the tmux config line and the agent hooks")
     s.set_defaults(func=cmd_setup)
+
+    s = sub.add_parser(
+        "doctor",
+        help="check that tam is set up, and how to fix what is not",
+        description="Check tmux, fzf, tam's tmux config, keys, hooks and sidebar, the agents'"
+        " hooks and MCP server, and gh. Lists the steps that fix what is wrong.",
+    )
+    s.add_argument("--fix", action="store_true", help="run the steps tam can, asking before each")
+    s.set_defaults(func=cmd_doctor)
 
     s = sub.add_parser("run")
     s.add_argument("--harness", required=True)
