@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 (2026-11-30)
+
+### Features
+
+- tam doctor checks tmux, fzf, tam's keys, hooks and sidebar, the tmux server's PATH, the agents' hooks and MCP server, and lists the steps that fix what is wrong; --fix runs them (dc0ddf8)
+
 ## 0.4.0 (2026-11-30)
 
 ### Features
