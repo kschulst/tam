@@ -224,6 +224,7 @@ En sesjon som er åpen i tam, åpnes ikke to ganger: resultatet peker på vindue
 | `tam mcp` | MCP-server over stdio, startet av agentene. Verktøyene er de samme som i README, inkludert `search_sessions` og `reopen`. `install` / `uninstall` registrerer den hos alle installerte agenter. `install` spør om en kort merknad skal legges i agentenes egne instruksjonsfiler (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`), mellom `<!-- tam mcp -->`-markører; `--note` / `--no-note` svarer uten å spørre. Serveren sender også `instructions` i `initialize`, som Claude Code legger i systemprompten. |
 | `tam --version` | Versjonen. Fra en git-checkout: `<release>+dev.<commit>`, med `.dirty` når sporede filer er endret. |
 | `tam help` | Jukselapp med `tam`- og tmux-versjon: popup inne i tmux, ellers utskrift |
+| `tam doctor [--fix]` | Sjekk oppsettet (tmux, fzf ≥ 0.73.0, tmux-linjen, serverens PATH, tastene og hookene, sidebarer, Claude-hookene, MCP-registreringene, gh, iTerm2) og list stegene som fikser det som er galt. `--fix` spør før hvert steg tam kan kjøre selv, og sjekker på nytt. Exit-kode 1 når en sjekk feiler. |
 | `tam setup` | Legg til `source`-linjen i `~/.tmux.conf`, installer Claude-hooken og sjekk avhengigheter |
 | `tam snapshot`, `tam run`, `tam hook`, `tam tmux-init` | Interne kommandoer, kalles av tmux, panes og hooks |
 

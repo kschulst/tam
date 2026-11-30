@@ -105,6 +105,10 @@ The `initialize` response has `instructions`: when to use the tools and which on
 
 `⌥ /` opens tmux's `command-prompt`. The text is put in `display-popup … "tam prompt %%%"` (`%%%` escapes quotes), so it runs as `tam <text>` in a popup, which has a terminal for interactive commands and waits for a key at the end. The prompt keeps its own history.
 
+## Doctor
+
+`tam doctor` runs a list of read-only checks, in this order: tam and the `tam` on PATH, tmux (3.3 or newer), fzf (0.73.0 or newer, for `every(N)` in the sidebar's bindings), the tmux config line, the tmux server's global PATH (`show-environment -g PATH`, which `run-shell`, hooks and the sidebar panes use), tam's keys (`M-/`) and hooks, `@tam_restored` and a sidebar in every window, `state.json`, the agents, Claude Code's hooks (`install_claude_hook` as a dry run), each agent's MCP registration (`.claude.json`, Codex's `config.toml`, Gemini's `settings.json`) and whether its command exists, `gh auth token`, and the iTerm2 Option keys. A check that fails or warns has a step that fixes it; the steps are listed in that order. `--fix` asks before each step that tam can run itself (`brew install` or `brew upgrade`, the tmux config line, the server's PATH, `tmux-init`, `sidebar --ensure`, the Claude hooks, `tam mcp install`), runs it, and checks again. The server's PATH is fixed in the running server with `set-environment -g PATH` and in tmux.conf with a `set-environment` line before tam's line. Without a terminal on stdin, every step runs. The exit code is 1 when a check fails.
+
 ## Files
 
 | Path | Contents |

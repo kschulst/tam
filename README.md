@@ -75,8 +75,11 @@ The sidebar is a column on the left of every window. It lists each session, with
 | `tam move` | Move the current window to another session |
 | `tam mcp install` | Let your agents work with tam (see below) |
 | `tam setup` | Install the tmux config line and the agent hooks |
+| `tam doctor` | Check the setup and list the steps that fix what is wrong; `--fix` runs them, asking before each |
 
 Already have Claude running in a plain terminal? Type `! tam adopt` in it, and it moves into tam.
+
+No sidebar, or `⌥ /` does nothing? `tam doctor` checks tmux and fzf (the sidebar needs fzf 0.73 or newer), whether tmux loads tam's keys and hooks and finds `tam` and `fzf` in its PATH, the agents' hooks and MCP server, and gh. `tam doctor --fix` runs the fixes it can.
 
 Closed a window too early? `tam reopen`, or `⌥ /` and `reopen`, lists the agent windows closed in tam and your Claude and Codex conversations, newest first. Type to filter; `Enter` opens the conversation again in a new window, where it was. `tam reopen --content rate limit` also searches what was said.
 
