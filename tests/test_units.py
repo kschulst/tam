@@ -1156,9 +1156,11 @@ def test_sidebar_keeps_its_width_when_the_window_grows(env):  # noqa: F811
     wait_for(lambda: _panes("=s1:0")[0] == (str(sidebar.WIDTH), True))
 
 
-def test_sidebar_panes_are_not_listed_and_are_saved_as_sidebars(env):  # noqa: F811
-    from tam import config, sidebar, state
+def test_sidebar_panes_are_not_listed_and_are_saved_as_sidebars(env, monkeypatch):  # noqa: F811
+    from tam import config, paths, sidebar, state
 
+    # Under pytest, sys.argv[0] is pytest; the pane has to run the real tam, or it exits.
+    monkeypatch.setattr(paths, "tam_executable", lambda: TAM)
     config.set("sidebar", "shown")
     tmux("new-session", "-d", "-s", "s1", "-x", "160", "-y", "40")
     sidebar.ensure()
