@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0 (2026-11-30)
+
+### Features
+
+- tam's MCP server tells agents when to use it, and tam mcp install offers to add a note to their instruction files (be187b7)
+- sidebar cards show "waiting for you" only when the agent needs you, and stand out; a finished turn is idle (bf732f2)
+- tam reopen and the MCP tools search_sessions and reopen find earlier agent sessions and open them again (c0535fa)
+
+### Fixes
+
+- a Claude started by hand in a tam window comes back after a reboot (840f6a9)
+- a Claude card keeps the links from earlier in a long session (837a959)
+- every sidebar is kept current, so a closed window no longer comes back for a second and a window you switch to shows the current list (0e9a9af)
+- Claude cards show their issue and PR links again, read from the transcript (179a8fa)
+
 ## 0.3.0 (2026-11-19)
 
 ### Features
